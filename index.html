@@ -1,0 +1,186 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover, maximum-scale=1.0, user-scalable=no">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Nossa Janela">
+<meta name="theme-color" content="#FAF9F6">
+<title>Nossa Janela</title>
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<link rel="icon" type="image/png" sizes="32x32" href="favicon-32.png">
+<link rel="icon" type="image/png" sizes="192x192" href="icon-192.png">
+<link rel="icon" type="image/png" sizes="512x512" href="icon-512.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@0;1&family=Inter:wght@400;500;600&family=Inter+Tight:wght@700;800&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --offwhite:#FAF9F6; --paper:#FFFFFF; --purple:#2D2A5E; --purple-soft:#4A4787;
+    --ink:#15132F; --ink-3:#6E6A85; --orange:#E8734A; --orange-deep:#C25530; --hairline:#E5E2DA;
+  }
+  *{margin:0;padding:0;box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+  html,body{height:100%;overflow:hidden;background:var(--offwhite)}
+  body{font-family:'Inter',system-ui,sans-serif;color:var(--ink);user-select:none;-webkit-user-select:none;-webkit-font-smoothing:antialiased}
+
+  #start{position:fixed;inset:0;z-index:30;display:flex;flex-direction:column;align-items:center;justify-content:center;
+    gap:clamp(28px,7vh,56px);background:var(--offwhite);padding:32px;text-align:center;transition:opacity .5s ease}
+  #start .greeting{font-family:'Instrument Serif',Georgia,serif;font-style:italic;font-size:clamp(34px,9vw,52px);color:var(--purple);line-height:1.1;max-width:12ch}
+  #start .tap{width:clamp(150px,44vw,210px);aspect-ratio:1;border-radius:50%;background:var(--paper);border:6px solid var(--orange);
+    display:flex;align-items:center;justify-content:center;box-shadow:0 12px 40px rgba(45,42,94,.14),0 0 0 14px rgba(232,115,74,.10);animation:breathe 2.6s ease-in-out infinite}
+  #start .tap svg{width:42%;height:42%;fill:var(--purple);margin-left:8%}
+  @keyframes breathe{0%,100%{transform:scale(1)}50%{transform:scale(1.06)}}
+  #start .hint{font-family:'Inter Tight',Arial,sans-serif;font-weight:700;font-size:clamp(20px,5.5vw,26px);color:var(--ink);letter-spacing:-.01em}
+  @media (prefers-reduced-motion:reduce){#start .tap{animation:none}}
+
+  #feed{position:fixed;inset:0;z-index:10;display:none;background:var(--offwhite)}
+  .stage{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;background:var(--offwhite)}
+  .layer{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;opacity:0;transition:opacity .6s ease;pointer-events:none}
+  .layer.on{opacity:1}
+  .layer img,.layer video{max-width:100%;max-height:100%;width:auto;height:auto;object-fit:contain;display:block}
+  @media (prefers-reduced-motion:reduce){.layer{transition:none}}
+
+  #bar{position:absolute;top:0;left:0;height:5px;width:0;background:var(--orange);z-index:15;transition:width .1s linear}
+  #caption{position:absolute;left:0;right:0;bottom:0;z-index:14;padding:44px 24px 30px;text-align:center;pointer-events:none;
+    background:linear-gradient(to top,rgba(250,249,246,.96) 40%,rgba(250,249,246,0))}
+  #caption .who{font-family:'Instrument Serif',Georgia,serif;font-style:italic;font-size:clamp(26px,7vw,38px);color:var(--purple);line-height:1.15}
+  #caption .when{font-family:'Inter',sans-serif;font-weight:500;font-size:clamp(15px,4vw,19px);color:var(--ink-3);margin-top:4px}
+
+  .zone{position:absolute;top:0;bottom:0;z-index:12}
+  .zone.left{left:0;width:38%}
+  .zone.right{right:0;width:62%}
+  #pause{position:absolute;top:calc(env(safe-area-inset-top) + 12px);right:14px;z-index:16;width:56px;height:56px;border-radius:50%;
+    background:rgba(255,255,255,.9);backdrop-filter:blur(6px);border:1.5px solid var(--hairline);display:flex;align-items:center;justify-content:center;box-shadow:0 4px 16px rgba(45,42,94,.10)}
+  #pause svg{width:22px;height:22px;fill:var(--purple)}
+  #paused-hint{position:absolute;top:calc(env(safe-area-inset-top) + 22px);left:50%;transform:translateX(-50%);z-index:16;
+    font-family:'Inter Tight',sans-serif;font-weight:700;font-size:15px;color:var(--purple);background:rgba(255,255,255,.92);
+    padding:8px 18px;border-radius:999px;border:1.5px solid var(--hairline);display:none}
+  #loading{position:fixed;inset:0;z-index:40;display:flex;align-items:center;justify-content:center;background:var(--offwhite);
+    font-family:'Instrument Serif',serif;font-style:italic;font-size:26px;color:var(--purple-soft)}
+</style>
+</head>
+<body>
+  <div id="loading">Abrindo…</div>
+
+  <div id="start" style="display:none">
+    <div class="greeting">Olá, mãe.<br>As nossas memórias.</div>
+    <div class="tap" id="startTap" role="button" aria-label="Toque para começar">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5v14l11-7z"/></svg>
+    </div>
+    <div class="hint">Toque para começar</div>
+  </div>
+
+  <div id="feed" aria-label="Fotos e vídeos da família">
+    <div id="bar"></div>
+    <div class="stage"><div class="layer" id="layerA"></div><div class="layer" id="layerB"></div></div>
+    <div class="zone left" id="zoneLeft" aria-label="Voltar"></div>
+    <div class="zone right" id="zoneRight" aria-label="Avançar"></div>
+    <div id="caption"><div class="who"></div><div class="when"></div></div>
+    <button id="pause" aria-label="Pausar"><svg id="pauseIcon" viewBox="0 0 24 24"><path d="M6 5h4v14H6zM14 5h4v14h-4z"/></svg></button>
+    <div id="paused-hint">Pausado — toque para continuar</div>
+  </div>
+
+<script>
+/* ============================================================
+   FONTE DE DADOS
+   O app tenta ler ./manifest.json (gerado pelo Make, no Vercel).
+   Se não achar (ex.: abrindo o arquivo solto no celular), usa a
+   lista de DEMO abaixo, com fotos-placeholder, só para testar.
+   Formato de cada item: { type, src, who, when }
+   ============================================================ */
+const DEMO = [
+  { type:'photo', src:'https://picsum.photos/seed/familia1/1200/1600', who:'Vovó e as netas', when:'Verão em Búzios' },
+  { type:'photo', src:'https://picsum.photos/seed/familia2/1600/1000', who:'Almoço de domingo', when:'Casa de Ipanema' },
+  { type:'photo', src:'https://picsum.photos/seed/familia3/1200/1500', who:'Daniel, ainda menino', when:'1978' },
+  { type:'photo', src:'https://picsum.photos/seed/familia4/1500/1000', who:'Aniversário de 90 anos', when:'Toda a família junta' },
+  { type:'photo', src:'https://picsum.photos/seed/familia5/1200/1600', who:'Você e o vovô', when:'Praia, anos 60' },
+  { type:'photo', src:'https://picsum.photos/seed/familia6/1600/1100', who:'Os bisnetos', when:'Natal passado' },
+];
+const PHOTO_MS = 9000;
+
+let MANIFEST = DEMO;
+let i=0, paused=false, timer=null, tickTimer=null, tickStart=0, activeLayer=null, idleLayer=null;
+
+const loadingEl=document.getElementById('loading');
+const startEl=document.getElementById('start');
+const feedEl=document.getElementById('feed');
+const layerA=document.getElementById('layerA'), layerB=document.getElementById('layerB');
+const bar=document.getElementById('bar');
+const capWho=document.querySelector('#caption .who'), capWhen=document.querySelector('#caption .when');
+const pauseBtn=document.getElementById('pause'), pauseIcon=document.getElementById('pauseIcon'), pausedHint=document.getElementById('paused-hint');
+const PLAY_PATH='M8 5v14l11-7z', PAUSE_PATH='M6 5h4v14H6zM14 5h4v14h-4z';
+
+/* carrega manifest, depois mostra a tela inicial */
+(async function init(){
+  try{
+    const r = await fetch('manifest.json', {cache:'no-store'});
+    if(r.ok){ const data = await r.json(); if(Array.isArray(data) && data.length) MANIFEST = data; }
+  }catch(e){ /* usa DEMO */ }
+  loadingEl.style.display='none';
+  startEl.style.display='flex';
+})();
+
+document.getElementById('startTap').addEventListener('click', begin);
+function begin(){
+  startEl.style.opacity='0';
+  setTimeout(()=>startEl.style.display='none',500);
+  feedEl.style.display='block';
+  activeLayer=layerA; idleLayer=layerB;
+  show(0);
+}
+
+function buildMedia(item){
+  if(item.type==='video'){
+    const v=document.createElement('video');
+    v.src=item.src; v.playsInline=true; v.setAttribute('playsinline',''); v.autoplay=true; v.controls=false; v.muted=false;
+    v.onended=()=>{ if(!paused) next(); };
+    v.onerror=()=>{ if(!paused) setTimeout(next,400); };
+    return v;
+  }
+  const img=document.createElement('img'); img.src=item.src; img.alt=item.who||'';
+  img.onerror=()=>{ if(!paused) setTimeout(next,400); };
+  return img;
+}
+
+function show(n){
+  clearTimers();
+  i=(n+MANIFEST.length)%MANIFEST.length;
+  const item=MANIFEST[i];
+  idleLayer.innerHTML='';
+  idleLayer.appendChild(buildMedia(item));
+  capWho.textContent=item.who||''; capWhen.textContent=item.when||'';
+  idleLayer.classList.add('on'); activeLayer.classList.remove('on');
+  const tmp=activeLayer; activeLayer=idleLayer; idleLayer=tmp;
+  preloadNext();
+  if(item.type==='video'){ bar.style.width='0'; const p=activeLayer.querySelector('video').play(); if(p&&p.catch)p.catch(()=>{}); }
+  else startTick(PHOTO_MS);
+}
+function preloadNext(){ const nx=MANIFEST[(i+1)%MANIFEST.length]; if(nx&&nx.type==='photo'){const im=new Image();im.src=nx.src;} }
+
+function startTick(ms){
+  if(paused){bar.style.width='0';return;}
+  tickStart=Date.now(); bar.style.transition='none'; bar.style.width='0';
+  requestAnimationFrame(()=>bar.style.transition='width .1s linear');
+  tickTimer=setInterval(()=>{ bar.style.width=(Math.min(1,(Date.now()-tickStart)/ms)*100)+'%'; },100);
+  timer=setTimeout(next,ms);
+}
+function clearTimers(){ clearTimeout(timer); clearInterval(tickTimer); timer=tickTimer=null; }
+function next(){ show(i+1); } function prev(){ show(i-1); }
+
+pauseBtn.addEventListener('click',e=>{e.stopPropagation();togglePause();});
+function togglePause(){
+  paused=!paused; const vid=activeLayer.querySelector('video');
+  if(paused){ clearTimers(); if(vid)vid.pause(); pauseIcon.setAttribute('d',PLAY_PATH); pausedHint.style.display='block'; }
+  else{ pauseIcon.setAttribute('d',PAUSE_PATH); pausedHint.style.display='none'; if(vid)vid.play(); else startTick(PHOTO_MS); }
+}
+document.getElementById('zoneLeft').addEventListener('click',prev);
+document.getElementById('zoneRight').addEventListener('click',next);
+let sx=0,sy=0;
+feedEl.addEventListener('touchstart',e=>{sx=e.touches[0].clientX;sy=e.touches[0].clientY;},{passive:true});
+feedEl.addEventListener('touchend',e=>{
+  const dx=e.changedTouches[0].clientX-sx, dy=e.changedTouches[0].clientY-sy;
+  if(Math.abs(dx)>55&&Math.abs(dx)>Math.abs(dy)) dx<0?next():prev();
+},{passive:true});
+</script>
+</body>
+</html>
